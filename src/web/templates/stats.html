@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}统计 - arXiv论文监控Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-chart-bar"></i> 系统统计</h1>
+            <button class="btn btn-primary" onclick="refreshStats()">
+                <i class="fas fa-sync-alt"></i> 刷新统计
+            </button>
+        </div>
+        
+        <!-- 主要统计卡片 -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-newspaper fa-2x text-primary mb-2"></i>
+                        <h3 class="card-title">{{ stats.total_papers }}</h3>
+                        <p class="card-text">总论文数</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-file-alt fa-2x text-success mb-2"></i>
+                        <h3 class="card-title">{{ stats.total_reports }}</h3>
+                        <p class="card-text">总报告数</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-chart-line fa-2x text-warning mb-2"></i>
+                        <h3 class="card-title">{{ "%.1f"|format(stats.average_papers_per_day) }}</h3>
+                        <p class="card-text">平均每日论文</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-circle fa-2x {% if stats.system_status == 'running' %}text-success{% else %}text-danger{% endif %} mb-2"></i>
+                        <h3 class="card-title">{{ stats.system_status|title }}</h3>
+                        <p class="card-text">系统状态</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 详细信息 -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-clock"></i> 时间信息
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>最后抓取时间:</strong></td>
+                                <td>{{ stats.last_fetch_time.strftime('%Y-%m-%d %H:%M:%S') if stats.last_fetch_time else '未知' }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>最后报告日期:</strong></td>
+                                <td>{{ stats.last_report_date.strftime('%Y-%m-%d') if stats.last_report_date else '未知' }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>系统运行时间:</strong></td>
+                                <td>计算中...</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-tags"></i> 热门关键词
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if stats.top_keywords %}
+                        <div class="row">
+                            {% for keyword, count in stats.top_keywords %}
+                            <div class="col-6 mb-2">
+                                <span class="badge bg-primary me-1">{{ keyword }}</span>
+                                <small class="text-muted">({{ count }}次)</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted">暂无关键词数据</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 图表区域 -->
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-area"></i> 论文趋势图
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="papersChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-pie"></i> 分类分布
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="categoryChart" width="200" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 系统信息 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-info-circle"></i> 系统信息
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <strong>版本:</strong> 1.0.0
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Python版本:</strong> 3.12
+                            </div>
+                            <div class="col-md-3">
+                                <strong>框架:</strong> FastAPI
+                            </div>
+                            <div class="col-md-3">
+                                <strong>数据库:</strong> SQLite
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+function refreshStats() {
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            location.reload();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('刷新统计失败');
+        });
+}
+
+// 论文趋势图
+const papersCtx = document.getElementById('papersChart').getContext('2d');
+const papersChart = new Chart(papersCtx, {
+    type: 'line',
+    data: {
+        labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+        datasets: [{
+            label: '论文数量',
+            data: [3, 5, 2, 8, 4, 6, 3],
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// 分类分布图
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+const categoryChart = new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['cs.AI', 'cs.LG', 'cs.DC', 'cs.SE'],
+        datasets: [{
+            data: [30, 25, 20, 25],
+            backgroundColor: [
+                'rgb(255, 99, 132)',
+                'rgb(54, 162, 235)',
+                'rgb(255, 205, 86)',
+                'rgb(75, 192, 192)'
+            ]
+        }]
+    },
+    options: {
+        responsive: true
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}论文列表 - arXiv论文监控Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-list"></i> 论文列表</h1>
+            <div>
+                <button class="btn btn-primary me-2" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i> 刷新数据
+                </button>
+                <a href="/api/papers/markdown" class="btn btn-outline-secondary" target="_blank">
+                    <i class="fas fa-download"></i> 下载Markdown
+                </a>
+            </div>
+        </div>
+        
+        {% if papers %}
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>标题</th>
+                        <th>作者</th>
+                        <th>分类</th>
+                        <th>分数</th>
+                        <th>提交日期</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for paper in papers %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            <strong>{{ paper.title }}</strong>
+                            <br>
+                            <small class="text-muted">{{ paper.abstract[:100] }}{% if paper.abstract|length > 100 %}...{% endif %}</small>
+                        </td>
+                        <td>
+                            {% for author in paper.authors[:3] %}
+                                {{ author }}{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                            {% if paper.authors|length > 3 %}
+                                <small class="text-muted">等{{ paper.authors|length }}人</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% for category in paper.categories %}
+                                <span class="badge bg-info me-1">{{ category }}</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            <span class="badge {% if paper.relevance_score >= 90 %}bg-success{% elif paper.relevance_score >= 80 %}bg-warning{% else %}bg-secondary{% endif %}">
+                                {{ "%.1f"|format(paper.relevance_score) }}
+                            </span>
+                        </td>
+                        <td>{{ paper.submitted_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ paper.pdf_url }}" class="btn btn-outline-primary" target="_blank" title="PDF">
+                                    <i class="fas fa-file-pdf"></i>
+                                </a>
+                                <a href="https://arxiv.org/abs/{{ paper.arxiv_id }}" class="btn btn-outline-info" target="_blank" title="arXiv">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </a>
+                                <button class="btn btn-outline-secondary" onclick="showPaperDetails('{{ paper.arxiv_id }}')" title="详情">
+                                    <i class="fas fa-info-circle"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">统计信息</h5>
+                        <p class="card-text">
+                            共找到 <strong>{{ papers|length }}</strong> 篇论文<br>
+                            平均分数: <strong>{{ "%.1f"|format(papers|map(attribute='relevance_score')|sum / papers|length) }}</strong><br>
+                            最高分数: <strong>{{ "%.1f"|format(papers|map(attribute='relevance_score')|max) }}</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">分类统计</h5>
+                        <div class="row">
+                            {% set categories = {} %}
+                            {% for paper in papers %}
+                                {% for category in paper.categories %}
+                                    {% if category not in categories %}
+                                        {% set _ = categories.update({category: 1}) %}
+                                    {% else %}
+                                        {% set _ = categories.update({category: categories[category] + 1}) %}
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                            {% for category, count in categories.items() %}
+                            <div class="col-6">
+                                <span class="badge bg-info">{{ category }}: {{ count }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">暂无论文数据</h4>
+            <p class="text-muted">点击刷新按钮获取最新论文</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshData() {
+    fetch('/api/refresh', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('刷新失败: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('刷新失败');
+        });
+}
+
+function showPaperDetails(arxivId) {
+    // 这里可以添加显示论文详情的逻辑
+    alert('论文详情功能开发中...');
+}
+</script>
+{% endblock %}

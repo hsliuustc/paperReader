@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}报告 - arXiv论文监控Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-file-alt"></i> 报告列表</h1>
+            <button class="btn btn-primary" onclick="generateReport()">
+                <i class="fas fa-plus"></i> 生成新报告
+            </button>
+        </div>
+        
+        {% if reports %}
+        <div class="row">
+            {% for report in reports %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-calendar"></i> {{ report.report_id }}
+                        </h5>
+                        <span class="badge bg-primary">{{ report.papers_count }} 篇论文</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">{{ report.summary }}</p>
+                        <div class="row text-center mb-3">
+                            <div class="col-4">
+                                <small class="text-muted">生成时间</small><br>
+                                <strong>{{ report.date.strftime('%Y-%m-%d') }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted">论文数量</small><br>
+                                <strong>{{ report.papers_count }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted">状态</small><br>
+                                <span class="badge bg-success">已完成</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="btn-group w-100">
+                            <button class="btn btn-outline-primary btn-sm" onclick="viewReport('{{ report.report_id }}')">
+                                <i class="fas fa-eye"></i> 查看
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="downloadMarkdown('{{ report.report_id }}')">
+                                <i class="fas fa-download"></i> Markdown
+                            </button>
+                            <button class="btn btn-outline-info btn-sm" onclick="downloadHTML('{{ report.report_id }}')">
+                                <i class="fas fa-file-code"></i> HTML
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">报告统计</h5>
+                        <p class="card-text">
+                            总报告数: <strong>{{ reports|length }}</strong><br>
+                            最新报告: <strong>{{ reports[0].report_id if reports else '无' }}</strong><br>
+                            平均论文数: <strong>{{ "%.1f"|format(reports|map(attribute='papers_count')|sum / reports|length) if reports else 0 }}</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">快速操作</h5>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-primary" onclick="generateDailyReport()">
+                                <i class="fas fa-calendar-day"></i> 生成今日报告
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="exportAllReports()">
+                                <i class="fas fa-file-archive"></i> 导出所有报告
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">暂无报告</h4>
+            <p class="text-muted">点击"生成新报告"按钮创建第一份报告</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function generateReport() {
+    if (confirm('确定要生成新报告吗？')) {
+        // 这里可以添加生成报告的逻辑
+        alert('报告生成功能开发中...');
+    }
+}
+
+function viewReport(reportId) {
+    // 这里可以添加查看报告的逻辑
+    alert(`查看报告 ${reportId} 功能开发中...`);
+}
+
+function downloadMarkdown(reportId) {
+    // 这里可以添加下载Markdown的逻辑
+    alert(`下载报告 ${reportId} 的Markdown功能开发中...`);
+}
+
+function downloadHTML(reportId) {
+    // 这里可以添加下载HTML的逻辑
+    alert(`下载报告 ${reportId} 的HTML功能开发中...`);
+}
+
+function generateDailyReport() {
+    if (confirm('确定要生成今日报告吗？')) {
+        // 这里可以添加生成今日报告的逻辑
+        alert('生成今日报告功能开发中...');
+    }
+}
+
+function exportAllReports() {
+    if (confirm('确定要导出所有报告吗？')) {
+        // 这里可以添加导出所有报告的逻辑
+        alert('导出所有报告功能开发中...');
+    }
+}
+</script>
+{% endblock %}

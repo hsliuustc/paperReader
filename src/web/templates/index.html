@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - arXiv论文监控Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-newspaper"></i> 最新论文</h1>
+            <button class="btn btn-primary" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i> 刷新数据
+            </button>
+        </div>
+        
+        {% if papers %}
+        <div class="row">
+            {% for paper in papers %}
+            <div class="col-md-6 mb-4">
+                <div class="card paper-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title">{{ paper.title[:100] }}{% if (paper.title|length) > 100 %}...{% endif %}</h6>
+                            <div class="text-end">
+                                <span class="badge bg-success score-badge">{{ "%.1f"|format(paper.relevance_score) }}</span>
+                            </div>
+                        </div>
+                        
+                        <p class="card-text text-muted small">
+                            <i class="fas fa-users"></i> {{ (paper.authors|join(', '))[:50] }}
+                            {% if (paper.authors|join(', ')|length) > 50 %}...{% endif %}
+                        </p>
+                        
+                        <p class="card-text">{{ paper.abstract[:200] }}{% if (paper.abstract|length) > 200 %}...{% endif %}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar"></i> {{ paper.submitted_date.strftime('%Y-%m-%d') }}
+                            </small>
+                            <div>
+                                <a href="{{ paper.pdf_url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="fas fa-file-pdf"></i> PDF
+                                </a>
+                                <button class="btn btn-sm btn-outline-info" onclick="showPaperDetails('{{ paper.arxiv_id }}')">
+                                    <i class="fas fa-info-circle"></i> 详情
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="/papers" class="btn btn-outline-primary">查看全部论文</a>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">暂无论文数据</h4>
+            <p class="text-muted">点击刷新按钮获取最新论文</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card stats-card mb-4">
+            <div class="card-body">
+                <h5 class="card-title text-white">
+                    <i class="fas fa-chart-bar"></i> 今日统计
+                </h5>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h3 class="text-white">{{ stats.total_papers|default(0) }}</h3>
+                        <small class="text-white-50">论文总数</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-white">{{ stats.total_reports|default(0) }}</h3>
+                        <small class="text-white-50">报告数量</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-cog"></i> 系统状态
+                </h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-circle text-success"></i>
+                        <span class="ms-2">系统运行正常</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-clock"></i>
+                        <span class="ms-2">最后更新: {{ stats.last_fetch_time|default('未知') }}</span>
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-calendar"></i>
+                        <span class="ms-2">今日论文: {{ stats.today_papers|default(0) }}</span>
+                    </li>
+                </ul>
+                
+                <div class="mt-3">
+                    <button class="btn btn-sm btn-outline-secondary w-100" onclick="showSystemInfo()">
+                        <i class="fas fa-info-circle"></i> 系统信息
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function refreshData() {
+    fetch('/api/refresh', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('刷新失败: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('刷新失败');
+        });
+}
+
+function showPaperDetails(arxivId) {
+    window.open(`/api/papers/${arxivId}`, '_blank');
+}
+
+function showSystemInfo() {
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            alert(`系统统计信息:\n总论文数: ${data.total_papers}\n总报告数: ${data.total_reports}\n平均每日论文: ${data.average_papers_per_day}`);
+        });
+}
+</script>
+{% endblock %} 
